@@ -36,7 +36,9 @@ ifeq ($(BUILD_ARCH),32-bit)
     DONT_BUILD_LZSSE ?= 1
 endif
 
-CC?=gcc
+BUILD_STATIC?=1
+CC?=clang
+CXX?=clang++
 
 COMPILER = $(shell $(CC) -v 2>&1 | grep -q "clang version" && echo clang || echo gcc)
 GCC_VERSION = $(shell echo | $(CC) -dM -E - | grep __VERSION__  | sed -e 's:\#define __VERSION__ "\([0-9.]*\).*:\1:' -e 's:\.\([0-9][0-9]\):\1:g' -e 's:\.\([0-9]\):0\1:g')
