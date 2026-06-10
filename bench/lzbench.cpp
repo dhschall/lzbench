@@ -11,6 +11,7 @@
 #include "util.h"
 #include "cpuid1.h"
 #include "threadpool.h"
+#include "m5lib/m5ops.h"
 
 #include <numeric>
 #include <algorithm> // sort
@@ -20,6 +21,7 @@
 #include <string.h>
 #include <thread> // this_thread::yield
 
+#define M5_OPS
 
 int g_exit_result = 0; // global variable
 
@@ -600,7 +602,15 @@ void lzbench_process_single_codec(ThreadPool& pool, int numThreads, lzbench_para
             else
 #endif // #ifndef DISABLE_THREADING
             {
+#ifdef M5_OPS
+                if (params->m5ops)
+                    m5_work_begin(1, 0);
+#endif
                 complen = lzbench_compress(params, *effective_chunk_sizes, desc->compress, compr_sizes, inbuf, compbuf, comprsize, &codec_options);
+#ifdef M5_OPS
+                if (params->m5ops)
+                    m5_work_end(1, 0);
+#endif
             }
             if (complen == 0) {
                comp_error = true;
@@ -1025,6 +1035,7 @@ void usage(lzbench_params_t* params)
     fprintf(stdout, "  -v    be verbose (-vv gives more)\n");
     fprintf(stdout, "  -V    output version information and exit\n");
     fprintf(stdout, "  -x    disable real-time process priority\n");
+    fprintf(stdout, "  -g    enable gem5's m5ops\n");
     fprintf(stdout, "  -z    show (de)compression times instead of speed\n");
     fprintf(stdout, "\nExample usage:\n");
     fprintf(stdout, "  " PROGNAME " -ezstd filename = selects all levels of zstd\n");
@@ -1127,6 +1138,7 @@ int main( int argc, char** argv)
     params->cloop_time = params->dloop_time = DEFAULT_LOOP_TIME;
     params->threads = 0;
     params->codec_threads = 0;
+    params->m5ops = false;
 
 
     while ((argc>1) && (argv[1][0]=='-')) {
@@ -1222,6 +1234,9 @@ int main( int argc, char** argv)
             break;
         case 'z':
             params->show_speed = 0;
+            break;
+        case 'g':
+            params->m5ops = true;
             break;
         case '-': // --help
         case 'h':

@@ -175,7 +175,7 @@ static __inline int IS_CONSOLE(FILE* stdStream) {
 
 #ifndef ZSTD_SETPRIORITY_SUPPORT
    /* mandates presence of <sys/resource.h> and support for setpriority() : http://man7.org/linux/man-pages/man2/setpriority.2.html */
-#  define ZSTD_SETPRIORITY_SUPPORT (PLATFORM_POSIX_VERSION >= 200112L)
+// #  define ZSTD_SETPRIORITY_SUPPORT (PLATFORM_POSIX_VERSION >= 200112L)
 #endif
 
 

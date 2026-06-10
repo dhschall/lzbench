@@ -103,8 +103,8 @@ ifeq ($(BUILD_TYPE),debug)
     OPT_FLAGS_O2 = $(OPT_FLAGS) -O0 -g
     OPT_FLAGS_O3 = $(OPT_FLAGS) -O0 -g
 else
-    OPT_FLAGS_O2 = $(OPT_FLAGS) -O2 -DNDEBUG
-    OPT_FLAGS_O3 = $(OPT_FLAGS) -O3 -DNDEBUG
+    OPT_FLAGS_O2 = $(OPT_FLAGS) -O2 -g -DNDEBUG
+    OPT_FLAGS_O3 = $(OPT_FLAGS) -O3 -g -DNDEBUG
 endif
 
 CXXFLAGS  = $(CODE_FLAGS) $(OPT_FLAGS_O3) $(DEFINES) $(MOREFLAGS) $(USER_CXXFLAGS)
@@ -120,8 +120,11 @@ LZ_CODECS     = bench/lz_codecs.o
 BUGGY_CODECS  = bench/buggy_codecs.o
 SYMMETRIC_CODECS = bench/symmetric_codecs.o
 BENCH_MAIN = bench/lzbench.o
-BENCH_FILES = $(LZ_CODECS) $(BUGGY_CODECS) $(SYMMETRIC_CODECS) $(BENCH_MAIN) bench/misc_codecs.o
+M5LIB = m5lib/m5lib.o
+M5LIB_FILES += m5lib/arm/m5op.S
+BENCH_FILES = $(LZ_CODECS) $(BUGGY_CODECS) $(SYMMETRIC_CODECS) $(BENCH_MAIN) $(M5LIB) bench/misc_codecs.o
 
+## Compile without threading for gem5
 ifeq "$(DISABLE_THREADING)" "1"
     DEFINES += -DDISABLE_THREADING
     FASTLZMA2_FLAGS = -DFL2_SINGLETHREAD
@@ -174,7 +177,7 @@ SNAPPY_RVV=printf '%s\n' \
         '    return 0;' \
         '}' \
     | $(CC)  $(CFLAGS) -x c -o /dev/null - 2>/dev/null \
-    && echo 1 || echo 0 
+    && echo 1 || echo 0
 
 #   1. With __riscv_ prefix (new spec, e.g. __riscv_vsetvl_e8m1)
 SNAPPY_RVV_1:=$(shell $(SNAPPY_RVV))
@@ -896,6 +899,10 @@ ifneq ($(DONT_BUILD_DENSITY),1)
 	RUSTFLAGS="-C target-cpu=native -C linker=$(lastword $(CXX))" \
 	cargo rustc --crate-type=$(DENSITY_BUILD_TYPE) --release -- --print=native-static-libs
 endif
+
+$(M5LIB): $(M5LIB_FILES)
+	@$(MKDIR) $(dir $@)
+	$(CC) $(CFLAGS) $< -c -o $@
 
 clean:
 	rm -rf lzbench lzbench.exe
